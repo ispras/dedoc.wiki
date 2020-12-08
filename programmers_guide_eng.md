@@ -1,5 +1,8 @@
 ## General scheme of pipeline
 
+![](https://downloader.disk.yandex.ru/preview/cb148ecee6cf704b7afb50b67345a5d7480eb18e5fc0ce1cbc81e42b900b8d5c/5fcfde8c/vWa0Jx-__luaLenfZpaOSKoJ3mJDuOUOwIZ3-o_tySMr6XmG9z0YzIeyxECEnXUw6c5MtQMqi-CzurbGz7pB8g%3D%3D?uid=0&filename=main_pipeline.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v2&size=2048x2048)
+
+
 1. User sends file and additional parameters via POST request.
 2. API module saves file in a temporary directory and calls manager (i.e code in this file `dedoc/api/dedoc_api.py`)
 3. Manager renames file saving extension. It is important that file's name doesn't contain spaces, ascii symbols, injections and other unnecessary stuff. After that manager tries to convert file with `FileConverter`. Manager's code is here `dedoc/manager/dedoc_manager.py`.
