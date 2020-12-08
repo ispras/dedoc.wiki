@@ -36,7 +36,7 @@ We have launched dedoc and want to make sure that it works correctly:
 - go to http://localhost:1231
 - click Supported Formats (bottom of the page)
 - click any "result in html"
-- Expected result should look like this:![](https://yadi.sk/i/DL3zCbEzRL70Jw)
+- Expected result should look like this:![](https://downloader.disk.yandex.ru/preview/c4d325191c472bdbadaaccfb3a4f866a432e9309caa0c6710e3f46c791d2f5f1/5fcfdd3e/E0NxBcyOPNydaD2OidQ1qDQQsnSAz4UFgcMVoHumN1Tx2hoIHkFjlSzc1dUOLD5fBc5RXP1Ha0TdTRfJ-xSzkA%3D%3D?uid=0&filename=dedoc_table.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v2&size=2048x2048)
 
 #### Parse our own document
 
