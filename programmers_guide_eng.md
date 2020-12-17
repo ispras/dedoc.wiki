@@ -38,3 +38,7 @@ DocParser has a list of basic readers, with which it performs file reading proce
 `LineWithMeta` contains text, metadata about the text (which type the line is, number of the line, etc.), list of annotations (annotation contains information about individual words and parts of the text), and also `HierarchyLevel` which is necessary for folding the document.
 
 `HierarchyLevel` defines nesting level: it (nesting level) is defined by 2 numbers - `level1` and `level2` (the less number is, the more important the line is). For example, if we see the lines (nesting level is indicated in brackets), then we can understand that the first line is the heading, the second one is nested in the first, and the third one is nested in the second one.  
+
+## How to implement your own extension to dedoc
+
+Look [here](adding_new_doc_type_tutotial_eng) to get more information.
