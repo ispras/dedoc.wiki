@@ -1,5 +1,3 @@
-!!! Code is not in the master yet !!!
-
 # Dedoc as a library
 
 Suppose we are writing our project in python and we want to parse some documents, but we don't want to send files via http.
