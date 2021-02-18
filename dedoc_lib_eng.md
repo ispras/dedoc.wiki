@@ -14,7 +14,7 @@ The easiest way is to look at  [Dockerfile](https://github.com/ispras/dedoc/blob
 ```
  virtualenv -p python3 .
  source bin/activate
- pip install -e git+https://github.com/ispras/dedoc@cf479c6ed2497d4fc7b088cbddcf0a9b0db47e82#egg=dedoc
+ pip install -e git+https://github.com/ispras/dedoc@version_2021-02-18#egg=dedoc
 ```
 
 Verify the installation 
