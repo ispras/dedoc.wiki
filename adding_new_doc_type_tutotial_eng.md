@@ -10,27 +10,28 @@ Several ways of document processing exist:
 ### General scheme of adding Converter
 1. In `dedoc/converters/concrete_converters` create file `newtype_converter.py`
 and implement the class `NewtypeConverter`. This class must inherit
-the abstract class `BaseConverter` from `dedoc/converters/base_converter.py`.
+the abstract class `AbstractConverter` from `dedoc/converters/concrete_converters/abstract_converter.py`.
 You should call the constructor of the base class in the constructor of the current class.
 
     ```python
-    from dedoc.converters.base_converter import BaseConverter
+    from dedoc.converters.concrete_converters.abstract_converter import AbstractConverter
    
-    class NewtypeConverter(BaseConverter):
+    class NewtypeConverter(AbstractConverter):
        def __init__(self):
            super().__init__()
     ```
 2. You should implement `can_convert()` and `do_convert()` methods to convert other formats to this format.
 
     ```python
-    class NewtypeConverter(BaseConverter):
+    class NewtypeConverter(AbstractConverter):
    
        def __init__(self):
            super().__init__()
 
        def can_convert(self, 
                        extension: str, 
-                       mime: str) -> bool:
+                       mime: str, 
+                       parameters: Optional[dict] = None) -> bool:
            pass  # some code here
        def do_convert(self, 
                       tmp_dir: str, 
@@ -45,12 +46,12 @@ You should call the constructor of the base class in the constructor of the curr
     
 3. Add the converter to `dedoc/manager_config.py`.
 
-   You should add `NewtypeConverter()` to `_config` (`converters`) along with other converters.
+   You should add `NewtypeConverter()` in function `get_manager_config` to `converter` field of the dictionary along with other converters.
    
 ### General scheme of adding Reader
 1. Add new package `newtype_reader` to `dedoc/readers`, `newtype` is a new type which you need to add.
 2. In `dedoc/readers/newtype_reader` create file `newtype_reader.py` and implement class `NewtypeReader`. This class must inherit
-the abstract class `BaseReader` from `dedoc/readers/base_readers.py`.
+the abstract class `BaseReader` from `dedoc/readers/base_reader.py`.
     ```python
     from dedoc.readers.base_reader import BaseReader
    
@@ -66,60 +67,61 @@ the abstract class `BaseReader` from `dedoc/readers/base_readers.py`.
                      path: str, 
                      mime: str, 
                      extension: str, 
-                     document_type: Optional[str]) -> bool:
+                     document_type: Optional[str],
+                     parameters: Optional[dict] = None) -> bool:
             pass  # some code here
+   
         def read(self,
                  path: str,
                  document_type: Optional[str] = None,
-                 parameters: Optional[dict] = None) -> Tuple[UnstructuredDocument, bool]:
+                 parameters: Optional[dict] = None) -> UnstructuredDocument:
             pass  # some code here
     ```
     * **`can_read()` method** checks if the given file can be processed. For processing the following information is required: the path to the file, file extension, mime and document type (for example, you can process only articles). It is better to make this method fast because it will be called frequently. 
-    * **`read()` method** must form `UnstructuredDocument`. This method must also report if the given document can contain attachments.
+    * **`read()` method** must form `UnstructuredDocument` (document lines, tables and attachments).
     
 4. Add a new reader to `dedoc/manager_config.py`.
 
-   You should add `NewtypeReader()` to  `_config` (`readers`) along with other readers.
+   You should add `NewtypeReader()` in function `get_manager_config` to `reader` field of the dictionary along with other readers.
    
 ### General scheme of adding AttachmentExtractor
-1. In `dedoc/attachments_extractors/concrete_attach_extractors` create file `newtype_attachment_extractor.py` and implement the class `NewtypeAttachmentsExtractor`. This class must inherit the abstract class `BaseConcreteAttachmentsExtractor` from `dedoc/attachments_extractors/base_concrete_attach_extractor.py`.
+1. In `dedoc/attachments_extractors` create file `newtype_attachment_extractor.py` and implement the class `NewtypeAttachmentsExtractor`. 
+   This class must inherit the abstract class `AbstractAttachmentsExtractor` from `dedoc/attachments_extractors/abstract_attachment_extractor.py`.
     ```python
-    from dedoc.attachments_extractors.base_concrete_attach_extractor import BaseConcreteAttachmentsExtractor
+    from dedoc.attachment_extractors.abstract_attachment_extractor import AbstractAttachmentsExtractor
    
-    class NewtypeAttachmentsExtractor(BaseConcreteAttachmentsExtractor):
+    class NewtypeAttachmentsExtractor(AbstractAttachmentsExtractor):
         pass
     ```
-2. You should implement `can_extract()` and `get_attachments()` methods according to the specifics of extracting attachments for this format.
+2. You should implement `get_attachments()` method according to the specifics of extracting attachments for this format.
     ```python
-    from typing import List, Union
+    from typing import List
+    from dedoc.data_structures.attached_file import AttachedFile
    
-    class NewtypeAttachmentsExtractor(BaseConcreteAttachmentsExtractor):
+    class NewtypeAttachmentsExtractor(AbstractAttachmentsExtractor):
     
-        def can_extract(self, 
-                        mime: str, 
-                        filename: str) -> bool:
-            pass  # some code here
         def get_attachments(self, 
                             tmpdir: str, 
                             filename: str, 
-                            parameters: dict) -> List[List[Union[str, bytes]]]:
+                            parameters: dict) -> List[AttachedFile]:
             pass  # some code here
     ```
-    * **`can_extract()` method** checks if attachments can be extracted from the given file.
-    * **`get_attachments()` method** should return a list of attachments that were extracted from the document: for each attachment, the name of the attachment file and its binary content are returned.
+    * **`get_attachments()` method** should return a list of attachments that were extracted from the document: 
+      for each attachment `AttachedFile` is returned, you can see its code in `dedoc/data_structures/attached_file.py`.
     
-3. Add attachments extractor to `dedoc/manager_config.py`.
+3. Add attachments extractor to the reader's code `newtype_reader.py`.
 
-   You should add `NewtypeAttachmentsExtractor()` to the list `concrete_attachments_extractors` along with other extractors.
-   
+   You should add line `self.attachment_extractor = NewtypeAttachmentsExtractor()` to the constructor of `NewtypeReader` class
+   and add attachments extraction to `read` method (see the example below).
+
 ### Example of adding pdf/djvu handlers
 
 Suppose we want to add the ability to handle pdf / djvu documents with a text layer.
 We don't want to deal with two formats, because we can convert djvu to pdf.
 The following steps are proposed:
 1. Implementing the converter from djvu to pdf DjvuConverter.
-2. Implementing of PdfReader.
-3. Implementing of PdfAttachmentsExtractor.
+2. Implementing of PdfAttachmentsExtractor.
+3. Implementing of PdfReader.
 4. Adding the implemented handlers to the manager config.
 
 Let's describe each step in more detail.
@@ -129,9 +131,9 @@ Let's describe each step in more detail.
 In `dedoc/converters/concrete_converters` create file `djvu_converter.py` for `DjvuConverter` implementing.
 
 ```python
-from dedoc.converters.base_converter import BaseConverter
+from dedoc.converters.concrete_converters.abstract_converter import AbstractConverter
    
-class DjvuConverter(BaseConverter):
+class DjvuConverter(AbstractConverter):
     def __init__(self):
        super().__init__()
 ```
@@ -142,25 +144,82 @@ You should implement the following methods:
 
 ```python
 import os
-from dedoc.converters.base_converter import BaseConverter
+from typing import Optional
 
-class DjvuConverter(BaseConverter):
+from dedoc.converters.concrete_converters.abstract_converter import AbstractConverter
 
-   def __init__(self):
-       super().__init__()
 
-   def can_convert(self, 
-                   extension: str, 
-                   mime: str) -> bool:
-       return extension == '.djvu'
+class DjvuConverter(AbstractConverter):
 
-   def do_convert(self, 
-                  tmp_dir: str, 
-                  filename: str, 
-                  extension: str) -> str:
-        os.system(f"ddjvu -format=pdf {tmp_dir}/{filename}{extension} {tmp_dir}/{filename}.pdf")
+    def __init__(self):
+        super().__init__()
+
+    def can_convert(self,
+                    extension: str,
+                    mime: str,
+                    parameters: Optional[dict] = None) -> bool:
+        return extension == '.djvu'
+
+    def do_convert(self,
+                   tmp_dir: str,
+                   filename: str,
+                   extension: str) -> str:
+        os.system("ddjvu -format=pdf "
+                  "{tmp_dir}/{filename}{extension} {tmp_dir}/{filename}.pdf".format(tmp_dir=tmp_dir,
+                                                                                    filename=filename,
+                                                                                    extension=extension))
         self._await_for_conversion(filename + '.pdf', tmp_dir)
         return filename + '.pdf'
+```
+
+#### Implementing of PdfAttachmentsExtractor
+
+In `dedoc/attachments_extractors` create file `pdf_attachment_extractor.py` for `PdfAttachmentsExtractor` implementing.
+
+```python
+from dedoc.attachment_extractors.abstract_attachment_extractor import AbstractAttachmentsExtractor
+
+class PdfAttachmentsExtractor(AbstractAttachmentsExtractor):
+    pass
+```
+
+You should implement the following method: 
+* `get_attachments()`: use information about file path and file name to extract attachments from the given file. 
+The method returns the list of `AttachedFile` using `_content2attach_file` method.
+This method is inherited from the abstract class, it makes the list of `AttachedFile` from the list of tuples: 
+the name of the attached file and binary content of the file.
+
+```python
+import os
+from typing import List, Union
+
+import PyPDF2
+
+from dedoc.attachment_extractors.abstract_attachment_extractor import AbstractAttachmentsExtractor
+
+
+class PdfAttachmentsExtractor(AbstractAttachmentsExtractor):
+
+    def get_attachments(self,
+                        tmpdir: str,
+                        filename: str,
+                        parameters: dict) -> List[List[Union[str, bytes]]]:
+        handler = open(os.path.join(tmpdir, filename), 'rb')
+        reader = PyPDF2.PdfFileReader(handler)
+        catalog = reader.trailer["/Root"]
+        filenames = catalog['/Names']['/EmbeddedFiles']['/Names']
+        attachments = []
+        if '/EmbeddedFiles' not in catalog['/Names']:
+            return attachments
+        for filename in filenames:
+            if isinstance(filename, str):
+                name = filename
+                data_index = filenames.index(filename) + 1
+                f_dict = filenames[data_index].getObject()
+                f_data = f_dict['/EF']['/F'].getData()
+                attachments.append((name, f_data))
+        attachments = self._content2attach_file(content=attachments, tmpdir=tmpdir)
+        return attachments
 ```
 
 #### Implementing of PdfReader
@@ -177,48 +236,57 @@ class PdfReader(BaseReader):
 
 You should implement the following methods: 
 * `can_read()`: use file extension or mime to check if we could read the given file. You can learn more about extensions and mime using file `dedoc/extensions.py`.
-* `read()`: return True, because pdf-document can contain extensions. 
-Returns document content `UnstructuredDocument`, consisting of a list of document lines `LineWithMeta` and tables `Table`.
+* `read()`: Returns document content `UnstructuredDocument`, consisting of a list of document lines `LineWithMeta`, tables `Table` and attachments `AttachedFile`.
 For each line, you need to add its text, metadata, hierarchy level (if exists) and annotations (if exist).
 For tables, you need to add a list of rows (each row is a list of table cells) and metadata.
 You can use `dedoc/data_structures` to learn more about all the described structures.
 We use PyPDF2 to extract the text and tabula to extract tables. They must be added to `requirements.txt` of the project.
+We use class `PdfAttachmentsExtractor` for attachments extraction (it was mentioned before). 
+It must be added to the reader's constructor and used in `read` method.
                 
 ```python
-from dedoc.extensions import recognized_extensions, recognized_mimes
+import os
+from typing import Optional, List
+
+import tabula
+from PyPDF2 import PdfFileReader
+
+from dedoc.attachment_extractors.pdf_attachment_extractor import PdfAttachmentsExtractor
+from dedoc.data_structures.line_with_meta import LineWithMeta
 from dedoc.data_structures.paragraph_metadata import ParagraphMetadata
 from dedoc.data_structures.table import Table
 from dedoc.data_structures.table_metadata import TableMetadata
 from dedoc.data_structures.unstructured_document import UnstructuredDocument
+from dedoc.extensions import recognized_extensions, recognized_mimes
 from dedoc.readers.base_reader import BaseReader
-from dedoc.data_structures.line_with_meta import LineWithMeta
 from dedoc.readers.utils.hierarch_level_extractor import HierarchyLevelExtractor
-from typing import Tuple, Optional, List
-
-from PyPDF2 import PdfFileReader
-import tabula
 
 
 class PdfReader(BaseReader):
 
     def __init__(self):
         self.hierarchy_level_extractor = HierarchyLevelExtractor()
+        self.attachment_extractor = PdfAttachmentsExtractor()
 
-    def can_read(self,
-                 path: str,
-                 mime: str,
-                 extension: str,
-                 document_type: Optional[str]) -> bool:
+    def can_read(self, 
+                 path: str, 
+                 mime: str, 
+                 extension: str, 
+                 document_type: Optional[str],
+                 parameters: Optional[dict] = None) -> bool:
         return ((extension in recognized_extensions.pdf_like_format
                  or mime in recognized_mimes.pdf_like_format) and not document_type)
 
     def read(self,
              path: str,
              document_type: Optional[str] = None,
-             parameters: Optional[dict] = None) -> Tuple[UnstructuredDocument, bool]:
+             parameters: Optional[dict] = None) -> UnstructuredDocument:
         lines = self._process_lines(path)
         tables = self._process_tables(path)
-        return UnstructuredDocument(lines=lines, tables=tables), True
+        attachments = self.attachment_extractor.get_attachments(tmpdir=os.path.dirname(path),
+                                                                filename=os.path.basename(path),
+                                                                parameters=parameters)
+        return UnstructuredDocument(lines=lines, tables=tables, attachments=attachments)
 
     @staticmethod
     def _process_tables(path: str) -> List[Table]:
@@ -251,57 +319,6 @@ class PdfReader(BaseReader):
         lines_with_meta = self.hierarchy_level_extractor.get_hierarchy_level(lines_with_meta)
         return lines_with_meta
 ```
-#### Implementing of PdfAttachmentsExtractor
-
-In `dedoc/attachments_extractors/concrete_attach_extractors` create file `pdf_attachment_extractor.py` for `PdfAttachmentsExtractor` implementing.
-
-```python
-from dedoc.attachments_extractors.base_concrete_attach_extractor import BaseConcreteAttachmentsExtractor
-
-class PdfAttachmentsExtractor(BaseConcreteAttachmentsExtractor):
-    pass
-```
-
-You should implement the following methods: 
-* `can_extract()`: use mime for checking (learn more from `dedoc/extensions.py`).
-* `get_attachments()`: use information about file path and file name to extract attachments from the given file. The method returns the list of pairs: the name of the attached file and binary content of the file.
-
-```python
-from typing import List, Union
-from dedoc.attachments_extractors.base_concrete_attach_extractor import BaseConcreteAttachmentsExtractor
-from dedoc.extensions import recognized_mimes
-from dedoc.utils import splitext_
-import os
-import PyPDF2
-
-class PdfAttachmentsExtractor(BaseConcreteAttachmentsExtractor):
-
-    def can_extract(self,
-                    mime: str,
-                    filename: str) -> bool:
-        if mime in recognized_mimes.pdf_like_format:
-            name, ext = splitext_(filename)
-            return ext == '.pdf'
-        return False
-
-    def get_attachments(self,
-                        tmpdir: str,
-                        filename: str,
-                        parameters: dict) -> List[List[Union[str, bytes]]]:
-        handler = open(os.path.join(tmpdir, filename), 'rb')
-        reader = PyPDF2.PdfFileReader(handler)
-        catalog = reader.trailer["/Root"]
-        filenames = catalog['/Names']['/EmbeddedFiles']['/Names']
-        attachments = []
-        for filename in filenames:
-            if isinstance(filename, str):
-                name = filename
-                data_index = filenames.index(filename) + 1
-                f_dict = filenames[data_index].getObject()
-                f_data = f_dict['/EF']['/F'].getData()
-                attachments.append([name, f_data])
-        return attachments
-```
 
 #### Adding the implemented handlers to the manager config
 
@@ -309,52 +326,60 @@ Let part of the contents of the file `dedoc / manager_config.py` looks like this
 
 ```python
 # some code above
-concrete_attachments_extractors = [ExcelAttachmentsExtractor(), DocxAttachmentsExtractor()]
-_config = dict(
-    converters=[DocxConverter(), ExcelConverter()],
-    readers=[DocxReader(),
-             ExcelReader(),
-             CSVReader(),
-             RawTextReader(),
-             JsonReader(),
-             ],
-    structure_constructor=TreeConstructor(),
-    metadata_extractor=BasicMetadataExtractor(),
-    attachments_extractor=AttachmentsExtractor(extractors=concrete_attachments_extractors)
-)
-# some code below
+def get_manager_config(config: dict):
+    return dict(
+        converter=FileConverterComposition(converters=[DocxConverter(), ExcelConverter()]),
+
+        reader=ReaderComposition(readers=[DocxReader(),
+                                          ExcelReader()
+                                          ]),
+
+        structure_constructor=StructureConstructorComposition(
+            extractors={"linear": LinearConstructor(), "tree": TreeConstructor()},
+            default_extractor=LinearConstructor()
+        ),
+
+        document_metadata_extractor=MetadataExtractorComposition(extractors=[
+            DocxMetadataExtractor(),
+            BaseMetadataExtractor()
+        ]),
+
+        attachments_extractor=AttachmentsHandler(config=config)
+    )
 ```
 
 The imports of the classes described above should be added to the beginning of the file:
 
 ```python
-from dedoc.attachments_extractors.concrete_attach_extractors.pdf_attachment_extractor import \
-    PdfAttachmentsExtractor
-from dedoc.converters.concrete_converters.pdf_converter import PdfConverter
+from dedoc.converters.concrete_converters.djvu_converter import DjvuConverter
 from dedoc.readers.pdf_reader.pdf_reader import PdfReader
 ```
 
-Then you need to extend `concrete_attachments_extractors` and `_config` as follows:
+Then you need to add classes to the dictionary in function `get_manager_config` as follows:
 
 ```python
 # some code above
-concrete_attachments_extractors = [ExcelAttachmentsExtractor(), 
-                                   DocxAttachmentsExtractor(),
-                                   PdfAttachmentsExtractor()]
-_config = dict(
-    converters=[DocxConverter(), ExcelConverter(), PdfConverter()],
-    readers=[DocxReader(),
-             ExcelReader(),
-             CSVReader(),
-             RawTextReader(),
-             JsonReader(),
-             PdfReader(),
-             ],
-    structure_constructor=TreeConstructor(),
-    metadata_extractor=BasicMetadataExtractor(),
-    attachments_extractor=AttachmentsExtractor(extractors=concrete_attachments_extractors)
-)
-# some code below
+def get_manager_config(config: dict):
+    return dict(
+        converter=FileConverterComposition(converters=[DocxConverter(), ExcelConverter(), DjvuConverter()]),
+
+        reader=ReaderComposition(readers=[DocxReader(),
+                                          ExcelReader(),
+                                          PdfReader()
+                                          ]),
+
+        structure_constructor=StructureConstructorComposition(
+            extractors={"linear": LinearConstructor(), "tree": TreeConstructor()},
+            default_extractor=LinearConstructor()
+        ),
+
+        document_metadata_extractor=MetadataExtractorComposition(extractors=[
+            DocxMetadataExtractor(),
+            BaseMetadataExtractor()
+        ]),
+
+        attachments_extractor=AttachmentsHandler(config=config)
+    )
 ```
 
 Adding support for a new document type is completed.
