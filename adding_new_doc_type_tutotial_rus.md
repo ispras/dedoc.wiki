@@ -8,9 +8,11 @@
 извлекатор вложений позволит их извлечь.
 
 ### Общая схема добавления Converter
+
+В том случае, когда есть возможность разбора документа в формате, к которому хорошо приводится другой формат, удобно сделать конвертер. Например, если мы умеем разбирать документы в формате docx, а необходимо уметь обрабатывать документы в формате doc, можно написать соответствующий конвертер из doc в docx.
+
 1. Внутри `dedoc/converters/concrete_converters` создать файл `newtype_converter.py`, 
-в котором реализовать класс `NewtypeConverter`. Данный класс должен быть наследником 
-абстрактного класса `AbstractConverter`, код которого можно посмотреть в `dedoc/converters/concrete_converters/abstract_converter.py`.
+в котором реализовать класс `NewtypeConverter` (не обязательно создавать класс в данной конкретной директории, можно использовать другое месторасположение). Данный класс должен быть наследником абстрактного класса `AbstractConverter`, код которого можно посмотреть в `dedoc/converters/concrete_converters/abstract_converter.py`.
 В конструкторе класса необходимо вызвать конструктор базового класса.
     ```python
     from dedoc.converters.concrete_converters.abstract_converter import AbstractConverter
