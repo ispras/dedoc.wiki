@@ -8,8 +8,11 @@ Several ways of document processing exist:
 * **AttachmentExtractor** - if a document contains attachments, the attachment extractor can allow you to extract them.
 
 ### General scheme of adding Converter
+
+When there is a parser for a document in a format to which another format is well converted, it's convenient to make a converter. For example, if we know how to parse documents in docx format, but we need to process documents in doc format, we can write a converter from doc to docx.
+
 1. In `dedoc/converters/concrete_converters` create file `newtype_converter.py`
-and implement the class `NewtypeConverter`. This class must inherit
+and implement the class `NewtypeConverter` (it isn't necessary to create the class in this particular directory, you can use a different location). This class must inherit
 the abstract class `AbstractConverter` from `dedoc/converters/concrete_converters/abstract_converter.py`.
 You should call the constructor of the base class in the constructor of the current class.
 
