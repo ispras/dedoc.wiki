@@ -28,8 +28,8 @@ You should call the constructor of the base class in the constructor of the curr
     ```python
     class NewtypeConverter(AbstractConverter):
    
-       def __init__(self):
-           super().__init__()
+       def __init__(self, config):
+           super().__init__(config=config)
 
        def can_convert(self, 
                        extension: str, 
@@ -137,8 +137,8 @@ In `dedoc/converters/concrete_converters` create file `djvu_converter.py` for `D
 from dedoc.converters.concrete_converters.abstract_converter import AbstractConverter
    
 class DjvuConverter(AbstractConverter):
-    def __init__(self):
-       super().__init__()
+    def __init__(self, config):
+       super().__init__(config=config)
 ```
 
 You should implement the following methods: 
