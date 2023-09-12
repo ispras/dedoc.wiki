@@ -20,8 +20,8 @@ You should call the constructor of the base class in the constructor of the curr
     from dedoc.converters.concrete_converters.abstract_converter import AbstractConverter
    
     class NewtypeConverter(AbstractConverter):
-       def __init__(self):
-           super().__init__()
+       def __init__(self, config):
+           super().__init__(config=config)
     ```
 2. You should implement `can_convert()` and `do_convert()` methods to convert other formats to this format.
 
