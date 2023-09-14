@@ -116,8 +116,10 @@ the abstract class `BaseReader` from `dedoc/readers/base_reader.py`.
                             parameters: dict) -> List[AttachedFile]:
             pass  # some code here
     ```
+    * **`can_extract()` method** checks if the new extractor can process the file, for example, you can return True for the list of some specific file extensions.
     * **`get_attachments()` method** should return a list of attachments that were extracted from the document: 
       for each attachment `AttachedFile` is returned, you can see its code in `dedoc/data_structures/attached_file.py`.
+
     
 3. Add attachments extractor to the reader's code `newtype_reader.py`.
 
@@ -192,7 +194,8 @@ class PdfAttachmentsExtractor(AbstractAttachmentsExtractor):
     pass
 ```
 
-You should implement the following method: 
+You should implement the following methods: 
+* `can_extract()`: use file extension or mime to check if we could read the given file. You can learn more about extensions and mime using file `dedoc/extensions.py`.
 * `get_attachments()`: use information about file path and file name to extract attachments from the given file. 
 The method returns the list of `AttachedFile` using `_content2attach_file` method.
 This method is inherited from the abstract class, it makes the list of `AttachedFile` from the list of tuples: 
@@ -200,14 +203,19 @@ the name of the attached file and binary content of the file.
 
 ```python
 import os
-from typing import List, Union
+from typing import List, Union, Optional
 
 import PyPDF2
 
-from dedoc.attachment_extractors.abstract_attachment_extractor import AbstractAttachmentsExtractor
+from dedoc.attachments_extractors.abstract_attachment_extractor import AbstractAttachmentsExtractor
+from dedoc.extensions import recognized_extensions, recognized_mimes
 
 
 class PdfAttachmentsExtractor(AbstractAttachmentsExtractor):
+    def can_extract(self, extension: str, mime: str, parameters: Optional[dict] = None) -> bool:
+            return ((extension in recognized_extensions.pdf_like_format
+                 or mime in recognized_mimes.pdf_like_format))
+
     def get_attachments(self,
                         tmpdir: str,
                         filename: str,
@@ -215,10 +223,10 @@ class PdfAttachmentsExtractor(AbstractAttachmentsExtractor):
         handler = open(os.path.join(tmpdir, filename), 'rb')
         reader = PyPDF2.PdfFileReader(handler)
         catalog = reader.trailer["/Root"]
-        filenames = catalog['/Names']['/EmbeddedFiles']['/Names']
         attachments = []
-        if '/EmbeddedFiles' not in catalog['/Names']:
+        if '/Names' not in catalog or'/EmbeddedFiles' not in catalog['/Names']:
             return attachments
+        filenames = catalog['/Names']['/EmbeddedFiles']['/Names']
         for filename in filenames:
             if isinstance(filename, str):
                 name = filename
