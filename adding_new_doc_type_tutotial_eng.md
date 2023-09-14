@@ -96,12 +96,19 @@ the abstract class `BaseReader` from `dedoc/readers/base_reader.py`.
     class NewtypeAttachmentsExtractor(AbstractAttachmentsExtractor):
         pass
     ```
-2. You should implement `get_attachments()` method according to the specifics of extracting attachments for this format.
+2. You should implement `get_attachments()` and `can_extract()` methods according to the specifics of extracting attachments for this format.
     ```python
     from typing import List
     from dedoc.data_structures.attached_file import AttachedFile
    
     class NewtypeAttachmentsExtractor(AbstractAttachmentsExtractor):
+        def can_extract(self, 
+                        extension: str, 
+                        mime: str, 
+                        parameters: Optional[dict] = None) -> bool:
+             pass # some code here
+
+
     
         def get_attachments(self, 
                             tmpdir: str, 
@@ -201,7 +208,6 @@ from dedoc.attachment_extractors.abstract_attachment_extractor import AbstractAt
 
 
 class PdfAttachmentsExtractor(AbstractAttachmentsExtractor):
-
     def get_attachments(self,
                         tmpdir: str,
                         filename: str,
@@ -253,29 +259,21 @@ from typing import Optional, List
 import tabula
 from PyPDF2 import PdfFileReader
 
-from dedoc.attachment_extractors.pdf_attachment_extractor import PdfAttachmentsExtractor
+from dedoc.attachments_extractors.pdf_attachment_extractor import PdfAttachmentsExtractor
+from dedoc.data_structures import LineMetadata
 from dedoc.data_structures.line_with_meta import LineWithMeta
-from dedoc.data_structures.paragraph_metadata import ParagraphMetadata
 from dedoc.data_structures.table import Table
 from dedoc.data_structures.table_metadata import TableMetadata
 from dedoc.data_structures.unstructured_document import UnstructuredDocument
 from dedoc.extensions import recognized_extensions, recognized_mimes
 from dedoc.readers.base_reader import BaseReader
-from dedoc.readers.utils.hierarch_level_extractor import HierarchyLevelExtractor
 
 
 class PdfReader(BaseReader):
-
     def __init__(self):
-        self.hierarchy_level_extractor = HierarchyLevelExtractor()
         self.attachment_extractor = PdfAttachmentsExtractor()
 
-    def can_read(self, 
-                 path: str, 
-                 mime: str, 
-                 extension: str, 
-                 document_type: Optional[str],
-                 parameters: Optional[dict] = None) -> bool:
+    def can_read(self, path: str, mime: str, extension: str, document_type: Optional[str] = None, parameters: Optional[dict] = None) -> bool:
         return ((extension in recognized_extensions.pdf_like_format
                  or mime in recognized_mimes.pdf_like_format) and not document_type)
 
@@ -310,15 +308,11 @@ class PdfReader(BaseReader):
                 text = page.extractText()
                 lines = text.split('\n')
                 for line_id, line in enumerate(lines):
-                    metadata = ParagraphMetadata(paragraph_type="raw_text",
-                                                 predicted_classes=None,
-                                                 page_id=page_id,
-                                                 line_id=line_id)
+                    metadata = LineMetadata(page_id=page_id, line_id=line_id)
                     lines_with_meta.append(LineWithMeta(line=line,
-                                                        hierarchy_level=None,
                                                         metadata=metadata,
                                                         annotations=[]))
-        lines_with_meta = self.hierarchy_level_extractor.get_hierarchy_level(lines_with_meta)
+        # lines_with_meta = self.hierarchy_level_extractor.get_hierarchy_level(lines_with_meta)
         return lines_with_meta
 ```
 
@@ -337,8 +331,8 @@ def get_manager_config(config: dict):
                                           ]),
 
         structure_constructor=StructureConstructorComposition(
-            extractors={"linear": LinearConstructor(), "tree": TreeConstructor()},
-            default_extractor=LinearConstructor()
+            constructors={"linear": LinearConstructor(), "tree": TreeConstructor()},
+            default_constructor=LinearConstructor()
         ),
 
         document_metadata_extractor=MetadataExtractorComposition(extractors=[
@@ -371,8 +365,8 @@ def get_manager_config(config: dict):
                                           ]),
 
         structure_constructor=StructureConstructorComposition(
-            extractors={"linear": LinearConstructor(), "tree": TreeConstructor()},
-            default_extractor=LinearConstructor()
+            constructors={"linear": LinearConstructor(), "tree": TreeConstructor()},
+            default_constructor=LinearConstructor()
         ),
 
         document_metadata_extractor=MetadataExtractorComposition(extractors=[
