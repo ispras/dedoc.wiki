@@ -153,7 +153,6 @@ from dedoc.converters.concrete_converters.abstract_converter import AbstractConv
 
 
 class DjvuConverter(AbstractConverter):
-
     def __init__(self, config):
         super().__init__(config=config)
 
