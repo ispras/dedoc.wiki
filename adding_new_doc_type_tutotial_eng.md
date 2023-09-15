@@ -365,9 +365,9 @@ Then you need to add classes to the dictionary in function `get_manager_config` 
 # some code above
 def get_manager_config(config: dict):
     return dict(
-        converter=FileConverterComposition(converters=[DocxConverter(), ExcelConverter(), DjvuConverter()]),
+        converter=FileConverterComposition(converters=[DocxConverter(config=config), ExcelConverter(config=config), DjvuConverter(config=config)]),
 
-        reader=ReaderComposition(readers=[DocxReader(),
+        reader=ReaderComposition(readers=[DocxReader(config=config),
                                           ExcelReader(),
                                           PdfReader()
                                           ]),
